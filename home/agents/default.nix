@@ -147,6 +147,14 @@ in
           "command(git blame)"
           "command(git describe)"
           "command(git remote -v)"
+
+          # Python tooling
+          "command(mypy)"
+          "command(pytest)"
+          "command(ruff)"
+          "command(uv run mypy)"
+          "command(uv run pytest)"
+          "command(uv run ruff)"
         ];
         deny = [
           # Forbid reading/writing .env files (while still allowing .envrc)
