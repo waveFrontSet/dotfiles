@@ -204,13 +204,14 @@ in
 
     opencode = {
       enable = true;
-      tui = {
-        theme = "tokyonight";
+      cli = {
+        theme = {
+          name = "tokyonight";
+        };
         keybinds = {
           leader = "ctrl+x";
         };
         attention = {
-          enabled = true;
           notifications = true;
           sound = true;
           volume = 0.4;
