@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   mattpocock-skills,
@@ -10,6 +11,149 @@ let
     runtimeInputs = [ pkgs.basedpyright ];
     text = ''
       exec basedpyright "$@"
+    '';
+  };
+
+  agyPyRecord = pkgs.writeShellApplication {
+    name = "agy-py-record";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      input=$(cat)
+      err=$(jq -r '.error // empty' <<< "$input")
+      file_path=$(jq -r '.toolCall.args.Path // empty' <<< "$input")
+      conv_id=$(jq -r '.conversationId // empty' <<< "$input")
+
+      if [[ -z "$err" && -n "$file_path" && -n "$conv_id" && -f "$file_path" ]]; then
+        case "$file_path" in
+          *.py | *.pyi)
+            printf '%s\n' "$file_path" >> "/tmp/agy-py-dirty-''${conv_id}"
+            ;;
+        esac
+      fi
+      printf '{}\n'
+    '';
+  };
+
+  agyPyCheck = pkgs.writeShellApplication {
+    name = "agy-py-check";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      input=$(cat)
+      conv_id=$(jq -r '.conversationId // empty' <<< "$input")
+      cwd=$(jq -r '.cwd // .workspacePaths[0] // empty' <<< "$input")
+      dirty="/tmp/agy-py-dirty-''${conv_id}"
+
+      if [[ -z "$conv_id" || ! -s "$dirty" ]]; then
+        printf '{}\n'
+        exit 0
+      fi
+
+      files=()
+      while IFS= read -r f; do
+        [[ -f "$f" ]] && files+=("$f")
+      done < <(sort -u "$dirty")
+      rm -f "$dirty"
+
+      if [[ ''${#files[@]} -eq 0 ]]; then
+        printf '{}\n'
+        exit 0
+      fi
+
+      find_project_root() {
+        local dir venv_dir=""
+        dir=$(dirname "$1")
+        while [[ "$dir" != "/" && "$dir" != "." ]]; do
+          if [[ -f "$dir/pyproject.toml" ]]; then
+            printf '%s\n' "$dir"
+            return 0
+          fi
+          if [[ -z "$venv_dir" && -d "$dir/.venv" ]]; then
+            venv_dir="$dir"
+          fi
+          dir=$(dirname "$dir")
+        done
+        printf '%s\n' "$venv_dir"
+      }
+
+      find_tool() {
+        local dir="$1" tool="$2"
+        while [[ -n "$dir" && "$dir" != "/" && "$dir" != "." ]]; do
+          if [[ -x "$dir/.venv/bin/$tool" ]]; then
+            printf '%s\n' "$dir/.venv/bin/$tool"
+            return 0
+          fi
+          dir=$(dirname "$dir")
+        done
+        command -v "$tool" 2>/dev/null || return 1
+      }
+
+      run_tool() {
+        local dir="$1" tool="$2" bin
+        shift 2
+        if bin=$(find_tool "$dir" "$tool"); then
+          (cd "$dir" && "$bin" "$@")
+        else
+          return 0
+        fi
+      }
+
+      declare -A project_files=()
+      standalone_files=()
+
+      for f in "''${files[@]}"; do
+        root=$(find_project_root "$f")
+        if [[ -n "$root" ]]; then
+          project_files["$root"]+="$f"$'\n'
+        else
+          standalone_files+=("$f")
+        fi
+      done
+
+      errors=""
+
+      for root in "''${!project_files[@]}"; do
+        group_files=()
+        while IFS= read -r f; do
+          [[ -n "$f" ]] && group_files+=("$f")
+        done <<< "''${project_files[$root]}"
+
+        if ! out=$(run_tool "$root" ruff check --no-fix "''${group_files[@]}" 2>&1); then
+          errors+="[$root] ruff check:"$'\n'"$out"$'\n'
+        fi
+        if ! out=$(run_tool "$root" ruff format --check "''${group_files[@]}" 2>&1); then
+          errors+="[$root] ruff format:"$'\n'"$out"$'\n'
+        fi
+        if [[ -f "$root/pyproject.toml" ]]; then
+          if ! out=$(run_tool "$root" mypy . 2>&1); then
+            errors+="[$root] mypy:"$'\n'"$out"$'\n'
+          fi
+        else
+          if ! out=$(run_tool "$root" mypy "''${group_files[@]}" 2>&1); then
+            errors+="[$root] mypy:"$'\n'"$out"$'\n'
+          fi
+        fi
+      done
+
+      if [[ ''${#standalone_files[@]} -gt 0 ]]; then
+        work_dir="''${cwd:-/}"
+        if ! out=$(run_tool "$work_dir" ruff check --no-fix "''${standalone_files[@]}" 2>&1); then
+          errors+="ruff check:"$'\n'"$out"$'\n'
+        fi
+        if ! out=$(run_tool "$work_dir" ruff format --check "''${standalone_files[@]}" 2>&1); then
+          errors+="ruff format:"$'\n'"$out"$'\n'
+        fi
+        if ! out=$(run_tool "$work_dir" mypy "''${standalone_files[@]}" 2>&1); then
+          errors+="mypy:"$'\n'"$out"$'\n'
+        fi
+      fi
+
+      if [[ -n "$errors" ]]; then
+        jq -n --arg errors "$errors" '{
+          injectSteps: [{ systemMessage: { systemMessage: ("Python post-edit checks failed:\n" + $errors) } }]
+        }'
+      else
+        printf '{}\n'
+      fi
     '';
   };
 
@@ -69,14 +213,6 @@ let
   piMcp = {
     excalidraw = {
       url = "https://mcp.excalidraw.com";
-      enabled = true;
-    };
-    odoo-mcp = {
-      url = "https://external-mcp.gateway.pcg.io/mcp/odoo-mcp";
-      enabled = true;
-    };
-    jira-mcp = {
-      url = "https://external-mcp.gateway.pcg.io/mcp/atlassian";
       enabled = true;
     };
   }
@@ -325,7 +461,9 @@ in
   home.file = {
 
     # Pi
-    ".pi/agent/mcp.json".text = builtins.toJSON { mcpServers = piMcp; };
+    ".pi/agent/mcp.json".text = builtins.toJSON {
+      mcpServers = config.programs.antigravity-cli.mcpServers;
+    };
     ".pi/agent/plannotator.json".text = lib.mkDefault (
       builtins.toJSON {
         phases.executing.model = {
@@ -377,6 +515,31 @@ in
             reportExplicitAny = "none";
           };
         };
+      };
+    };
+
+    # Antigravity global lifecycle hooks
+    ".gemini/config/hooks.json".text = builtins.toJSON {
+      python-post-edit = {
+        PostToolUse = [
+          {
+            matcher = "edit_file|write_file";
+            hooks = [
+              {
+                type = "command";
+                command = "${agyPyRecord}/bin/agy-py-record";
+                timeout = 10;
+              }
+            ];
+          }
+        ];
+        PostInvocation = [
+          {
+            type = "command";
+            command = "${agyPyCheck}/bin/agy-py-check";
+            timeout = 60;
+          }
+        ];
       };
     };
 

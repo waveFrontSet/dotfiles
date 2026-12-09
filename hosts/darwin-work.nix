@@ -21,9 +21,21 @@
   };
   home-manager.users.${username} = {
     programs = {
-      antigravity-cli.settings.gcp = {
-        project = "pcg-gemini";
-        location = "eu";
+      antigravity-cli = {
+        settings.gcp = {
+          project = "pcg-gemini";
+          location = "eu";
+        };
+        mcpServers = {
+          odoo-mcp = {
+            url = "https://external-mcp.gateway.pcg.io/mcp/odoo-mcp";
+            enabled = true;
+          };
+          jira-mcp = {
+            url = "https://external-mcp.gateway.pcg.io/mcp/atlassian-v2";
+            enabled = true;
+          };
+        };
       };
       pi-coding-agent.settings = {
         packages = lib.mkAfter [
