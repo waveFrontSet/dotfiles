@@ -140,6 +140,7 @@
       "docker-desktop"
       "drawio"
       "font-fira-code"
+      "handy"
       "kitty"
       "menumeters"
       "signal"
