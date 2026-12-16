@@ -157,6 +157,8 @@ let
     '';
   };
 
+  uvx = lib.getExe' pkgs.uv "uvx";
+
   mcpDocs = {
     adk-docs = {
       name = "AgentDevelopmentKit";
@@ -197,7 +199,7 @@ let
   // lib.mapAttrs (_: doc: {
     type = "local";
     command = [
-      "uvx"
+      uvx
       "--from"
       "mcpdoc"
       "--with"
@@ -217,7 +219,7 @@ let
     };
   }
   // lib.mapAttrs (_: doc: {
-    command = "uvx";
+    command = uvx;
     args = [
       "--from"
       "mcpdoc"
