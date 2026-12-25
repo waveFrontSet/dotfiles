@@ -6,18 +6,18 @@
 }:
 
 let
-  # On macOS only fall back to the GUI askpass helper from modules/darwin.nix
-  # when the lid is closed (no Touch ID, no visible terminal); otherwise use
-  # plain sudo so Touch ID works. A script, not a shell function: the task
-  # execs embed it as a command prefix ("${sudo} <cmd>").
+  # On macOS only use plain sudo when an open laptop lid is detected (so Touch
+  # ID works); otherwise (closed lid or desktop Mac without a lid) fall back to
+  # the GUI askpass helper from modules/darwin.nix. A script, not a shell
+  # function: the task execs embed it as a command prefix ("${sudo} <cmd>").
   sudo =
     if pkgs.stdenv.hostPlatform.isDarwin then
       toString (
         pkgs.writeShellScript "sudo-lid-aware" ''
-          if /usr/sbin/ioreg -r -k AppleClamshellState -d 1 | /usr/bin/grep -q '"AppleClamshellState" = Yes'; then
-            SUDO_ASKPASS=/etc/sudo-askpass exec /usr/bin/sudo -A "$@"
-          else
+          if /usr/sbin/ioreg -r -k AppleClamshellState -d 1 | /usr/bin/grep -q '"AppleClamshellState" = No'; then
             exec /usr/bin/sudo "$@"
+          else
+            SUDO_ASKPASS=/etc/sudo-askpass exec /usr/bin/sudo -A "$@"
           fi
         ''
       )
