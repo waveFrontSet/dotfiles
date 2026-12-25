@@ -44,4 +44,6 @@
   nixpkgs.config.allowUnfree = true;
 
   system.stateVersion = "25.05";
+
+  home-manager.users.${username}.imports = [ ../home/personal-secrets.nix ];
 }

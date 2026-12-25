@@ -463,8 +463,11 @@ in
   home.file = {
 
     # Pi
-    ".pi/agent/mcp.json".text = builtins.toJSON {
-      mcpServers = config.programs.antigravity-cli.mcpServers;
+    ".pi/agent/mcp.json" = {
+      enable = lib.mkDefault true;
+      text = builtins.toJSON {
+        mcpServers = config.programs.antigravity-cli.mcpServers;
+      };
     };
     ".pi/agent/plannotator.json".text = lib.mkDefault (
       builtins.toJSON {

@@ -14,6 +14,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Vim plugins missing from nixpkgs (built via vimUtils.buildVimPlugin)
     vim-latex = {
       url = "github:jcf/vim-latex";
@@ -46,6 +51,7 @@
       nixpkgs,
       home-manager,
       nix-darwin,
+      sops-nix,
       vim-latex,
       tokyonight-vim,
       tokyonight-yazi,
@@ -70,6 +76,7 @@
         inherit tokyonight-yazi;
         inherit gitignore;
         inherit mattpocock-skills;
+        inherit sops-nix;
       };
       mkDarwinConfig =
         username: hostpath:
