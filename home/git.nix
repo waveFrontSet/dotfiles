@@ -77,6 +77,7 @@ _: {
         diffFilter = "delta --color-only";
       };
       diff.algorithm = "histogram";
+      diff.sopsdiffer.textconv = "sops --decrypt --config /dev/null";
       delta = {
         navigate = true;
         side-by-side = true;
