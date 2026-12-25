@@ -1,4 +1,5 @@
 {
+  pkgs,
   username,
   ...
 }:
@@ -9,4 +10,9 @@
     "handbrake"
   ];
   home-manager.users.${username}.imports = [ ../home/personal-secrets.nix ];
+  environment = {
+    systemPackages = with pkgs; [
+      jellyfin-desktop
+    ];
+  };
 }
