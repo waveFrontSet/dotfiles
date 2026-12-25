@@ -9,7 +9,7 @@
   imports = [ sops-nix.homeManagerModules.sops ];
 
   sops = {
-    defaultSopsFile = ../secrets/personal.yaml;
+    defaultSopsFile = ../secrets/personal.sops.yaml;
     age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
 
     secrets = {
