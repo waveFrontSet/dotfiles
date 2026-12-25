@@ -10,6 +10,7 @@
     ./direnv.nix
     ./gh.nix
     ./git.nix
+    ./k9s.nix
     ./kitty
     ./nvim
     ./vim
@@ -42,7 +43,6 @@
       jq
       just
       lazygit
-      k9s
       shellcheck
       shfmt
       prek
