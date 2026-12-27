@@ -44,6 +44,12 @@
       url = "github:mattpocock/skills";
       flake = false;
     };
+
+    # Ponytail lazy senior dev mode (skills + pi extension + opencode plugin)
+    ponytail = {
+      url = "github:DietrichGebert/ponytail";
+      flake = false;
+    };
   };
 
   outputs =
@@ -57,6 +63,7 @@
       tokyonight-yazi,
       gitignore,
       mattpocock-skills,
+      ponytail,
       ...
     }:
     let
@@ -76,6 +83,7 @@
         inherit tokyonight-yazi;
         inherit gitignore;
         inherit mattpocock-skills;
+        inherit ponytail;
         inherit sops-nix;
       };
       mkDarwinConfig =

@@ -3,6 +3,7 @@
   lib,
   pkgs,
   mattpocock-skills,
+  ponytail,
   ...
 }:
 let
@@ -158,6 +159,10 @@ let
   };
 
   uvx = lib.getExe' pkgs.uv "uvx";
+
+  ponytailSkills = lib.mapAttrs (name: _: "${ponytail}/skills/${name}") (
+    lib.filterAttrs (_: type: type == "directory") (builtins.readDir "${ponytail}/skills")
+  );
 
   mcpDocs = {
     adk-docs = {
@@ -318,7 +323,8 @@ in
         research = "${mattpocock-skills}/skills/engineering/research";
         prototype = "${mattpocock-skills}/skills/engineering/prototype";
         setup-matt-pocock-skills = "${mattpocock-skills}/skills/engineering/setup-matt-pocock-skills";
-      };
+      }
+      // ponytailSkills;
     };
 
     pi-coding-agent = {
@@ -329,7 +335,7 @@ in
         theme = "Tokyo Night Storm";
         packages = [
           "npm:pi-lens"
-          "npm:@dietrichgebert/ponytail"
+          "${ponytail}"
           "npm:pi-web-access"
           "npm:pi-simplify"
           "npm:@plannotator/pi-extension"
@@ -362,7 +368,7 @@ in
         autoupdate = true;
         share = "manual";
         plugin = [
-          "@dietrichgebert/ponytail"
+          "file://${ponytail}"
           "opencode-models-discovery"
         ];
         enabled_providers = lib.mkDefault [
