@@ -23,8 +23,6 @@
 
     # ── Packages (cross-platform) ───────────────────────────────────────────
     packages = with pkgs; [
-      talosctl
-
       # Core utilities
       coreutils
       findutils
