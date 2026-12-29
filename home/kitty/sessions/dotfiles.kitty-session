@@ -2,7 +2,7 @@ new_tab Dotfiles
 layout stack
 cd ~/dotfiles
 
-launch zsh -l -c 'nvim .'
+launch zsh -l -c 'exec devenv shell --no-tui -- nvim .'
 focus
 launch ns
 
